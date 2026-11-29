@@ -62,6 +62,10 @@ def main():
     colors = {k: reags[k]["color"] for k in sorted(used) if k in reags and isinstance(reags[k].get("color"), str)}
     src = dispenser(g)
     src.update({"Water": "any sink or water tank", "WeldingFuel": "welding fuel tank", "Plasma": "plasma vial (ChemVend, chemistry locker) or ground plasma sheets", "Blood": "draw it with a syringe"})
+    for pr in g["protos"].get("gas", {}).values():
+        r = pr.get("reagent")
+        if isinstance(r, str) and r not in src:
+            src[r] = "gas from atmospherics, turned to liquid in a gas condenser"
     data = {"rx": rx, "names": names, "colors": colors, "src": {k: v for k, v in src.items() if k in used}}
     js = "const CRX=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";"
     html = open(PAGE, encoding="utf-8").read()
