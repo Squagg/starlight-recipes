@@ -1,16 +1,25 @@
 """Load Starlight SS14 prototypes (recipes, reactions, entity and reagent names).
 
 Usage: from gamedata import load; g = load("/path/to/space-station-14")
-Handles custom YAML tags (!type:..., !PartialOnly) and Starlight's partial prototypes,
+Handles custom YAML tags (!type:..., !PartialOnly, !Remove) and Starlight's partial prototypes,
 which patch fields onto a prototype defined elsewhere.
 """
 import os, re, glob, yaml
 
 class L(yaml.SafeLoader): pass
+REMOVE = object()   # !Remove in a partial deletes that key from the base prototype
+
+def _merge(base, patch):
+    """Apply a partial: mappings merge key by key, !Remove deletes a key, anything else replaces."""
+    for k, v in patch.items():
+        if v is REMOVE: base.pop(k, None)
+        elif isinstance(v, dict) and isinstance(base.get(k), dict): _merge(base[k], v)
+        else: base[k] = v
 def _tag(loader, suffix, node):
     if isinstance(node, yaml.MappingNode): return loader.construct_mapping(node, deep=True)
     if isinstance(node, yaml.SequenceNode): return loader.construct_sequence(node, deep=True)
     v = loader.construct_scalar(node)
+    if suffix == "Remove": return REMOVE
     return {"__partial__": v} if suffix == "PartialOnly" else v
 L.add_multi_constructor("!", _tag)
 
@@ -46,7 +55,7 @@ def load(root):
     for t, x in partials:
         base = protos.get(t, {}).get(x["id"])
         if base is not None and isinstance(x.get("id"), str):
-            base.update({k: v for k, v in x.items() if k not in ("type", "id")})
+            _merge(base, {k: v for k, v in x.items() if k not in ("type", "id")})
     loc = _ftl(root)
     ents = protos.get("entity", {})
     def ent_field(eid, key, seen=None):
