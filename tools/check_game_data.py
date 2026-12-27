@@ -15,6 +15,9 @@ from gamedata import load
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from sitefiles import DATA as PAGE, stamp
 
+# In the in-game guidebook's Secret group, but not listed on the site (as is any recipe flagged secretRecipe)
+HELD_BACK = {"RecipeDollEmptyInert", "RecipeDollEmptyActive"}
+
 def site_data(html):
     """pull the R and RX arrays out of the page's data line"""
     out = {}
@@ -72,8 +75,10 @@ def main():
         if f.get("ingredient") and f.get("result"):
             g["recipes"][fid] = {"id": fid, "result": f["result"], "time": f.get("time", 5), "group": "Deep fried",
                                  "deviceType": "DeepFryer", "solids": {f["ingredient"]: 1}, "__file__": f.get("__file__", "")}
-    # hidden easter-egg recipes stay off the site
-    g["recipes"] = {k: v for k, v in g["recipes"].items() if not v.get("secretRecipe") and v.get("group") != "Secret"}
+    # HELD_BACK recipes stay off the site; anything else in the game's "Secret" guidebook group is listed as normal
+    held = sorted(k for k, v in g["recipes"].items() if v.get("secretRecipe") or k in HELD_BACK)
+    g["recipes"] = {k: v for k, v in g["recipes"].items() if k not in held}
+    print("Held back from the site:", ", ".join(held) or "none")
     html = open(PAGE, encoding="utf-8").read()
     sd = site_data(html)
     report = []

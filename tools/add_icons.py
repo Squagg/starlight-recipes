@@ -16,13 +16,12 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from sitefiles import DATA as PAGE, SHEET, stamp
 
 def sprite_of(g, eid):
+    """the (rsi, state) pairs that make up an item's sprite, bottom layer first"""
     c = g["ent_comps"](eid).get("Sprite", {})
     rsi, state = c.get("sprite"), c.get("state")
-    if not state:
-        for L in c.get("layers") or []:
-            if isinstance(L, dict) and L.get("state"):
-                state, rsi = L["state"], L.get("sprite", rsi); break
-    return rsi, state
+    if state: return [(rsi, state)] if rsi else []
+    return [(L.get("sprite", rsi), L["state"]) for L in c.get("layers") or []
+            if isinstance(L, dict) and L.get("state") and L.get("visible") is not False and L.get("sprite", rsi)]
 
 def main():
     root = sys.argv[1]
@@ -45,15 +44,17 @@ def main():
     added, missing = 0, []
     for e in want:
         if e.startswith("Mob"): continue   # live animals: their sprites are layered bodies, not item icons
-        rsi, state = sprite_of(g, e)
-        if not rsi or not state: continue
-        png = os.path.join(root, "Resources/Textures", rsi, state + ".png")
-        if not os.path.exists(png):
-            missing.append(os.path.join("Resources/Textures", rsi)); continue
-        img = Image.open(png).convert("RGBA")
-        meta = json.load(open(os.path.join(root, "Resources/Textures", rsi, "meta.json")))
-        w, h = meta.get("size", {}).get("x", 32), meta.get("size", {}).get("y", 32)
-        frame = img.crop((0, 0, w, h)).resize((32, 32), Image.NEAREST)
+        frame = None
+        for rsi, state in sprite_of(g, e):
+            png = os.path.join(root, "Resources/Textures", rsi, state + ".png")
+            if not os.path.exists(png):
+                missing.append(os.path.join("Resources/Textures", rsi)); frame = None; break
+            img = Image.open(png).convert("RGBA")
+            meta = json.load(open(os.path.join(root, "Resources/Textures", rsi, "meta.json")))
+            w, h = meta.get("size", {}).get("x", 32), meta.get("size", {}).get("y", 32)
+            layer = img.crop((0, 0, w, h)).resize((32, 32), Image.NEAREST)
+            frame = Image.alpha_composite(frame, layer) if frame else layer
+        if frame is None: continue
         cell = next(free_cells(), None)
         if cell is None:
             grown = Image.new("RGBA", (sheet.width, sheet.height + 64))
