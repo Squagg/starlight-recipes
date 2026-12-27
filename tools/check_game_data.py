@@ -15,8 +15,16 @@ from gamedata import load
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from sitefiles import DATA as PAGE, stamp
 
-# In the in-game guidebook's Secret group, but not listed on the site (as is any recipe flagged secretRecipe)
-HELD_BACK = {"RecipeDollEmptyInert", "RecipeDollEmptyActive"}
+# Clearer names where the game reuses or scrambles one, by recipe id and by ingredient id
+RECIPE_NAMES = {"RecipeBaguetteSword": "baguette sword", "RecipeThrowingCroissant": "throwing croissant",
+                "RecipeDollEmptyInert": "doll (?!°#^*&)", "RecipeDollEmptyActive": "doll (?!°#^*&)"}
+ITEM_NAMES = {"AnomalyCoreFlesh": "active flesh anomaly core", "AnomalyCoreFleshInert": "inert flesh anomaly core"}
+# Recipes the game flags secretRecipe only work in a machine that provides them; anything flagged without a note here is held back
+NOTES = {"RecipeBaguetteSword": "Only a Donk Co. microwave (Syndicate contraband) can cook this. Set the timer to 15 sec; it runs in half that.",
+         "RecipeThrowingCroissant": "Only a Donk Co. microwave (Syndicate contraband) can cook this. Set the timer to 5 sec; it runs in half that.",
+         "RecipeDollEmptyInert": "Fills all 10 oven slots: put the blood in one bluespace beaker.",
+         "RecipeDollEmptyActive": "Makes an empty doll body."}
+NOTES["RecipeDollEmptyInert"] = NOTES["RecipeDollEmptyActive"] + " " + NOTES["RecipeDollEmptyInert"]
 
 def site_data(html):
     """pull the R and RX arrays out of the page's data line"""
@@ -43,13 +51,14 @@ def amt(v):
 
 def game_recipe(r, g, old):
     rec = dict(old or {})
-    rec.update({"id": r["id"], "result": r["result"], "name": g["ent_name"](r["result"]),
+    rec.update({"id": r["id"], "result": r["result"], "name": RECIPE_NAMES.get(r["id"]) or g["ent_name"](r["result"]),
                 "device": r.get("deviceType", old.get("device") if old else "Microwave") or "Microwave",
                 "time": r.get("time", 5)})
     rec["group"] = r.get("group") or rec.get("group") or "Other"
     if not rec.get("desc") and g["ent_desc"](r["result"]): rec["desc"] = g["ent_desc"](r["result"])
-    rec["solids"] = [[g["ent_name"](k), v, k] for k, v in (r.get("solids") or {}).items()]
+    rec["solids"] = [[ITEM_NAMES.get(k) or g["ent_name"](k), v, k] for k, v in (r.get("solids") or {}).items()]
     rec["reagents"] = [[g["reagent_name"](k), v, k] for k, v in (r.get("reagents") or {}).items()]
+    if r["id"] in NOTES: rec["note"] = NOTES[r["id"]]
     return rec
 
 def game_reaction(x, g, old):
@@ -75,8 +84,7 @@ def main():
         if f.get("ingredient") and f.get("result"):
             g["recipes"][fid] = {"id": fid, "result": f["result"], "time": f.get("time", 5), "group": "Deep fried",
                                  "deviceType": "DeepFryer", "solids": {f["ingredient"]: 1}, "__file__": f.get("__file__", "")}
-    # HELD_BACK recipes stay off the site; anything else in the game's "Secret" guidebook group is listed as normal
-    held = sorted(k for k, v in g["recipes"].items() if v.get("secretRecipe") or k in HELD_BACK)
+    held = sorted(k for k, v in g["recipes"].items() if v.get("secretRecipe") and k not in NOTES)
     g["recipes"] = {k: v for k, v in g["recipes"].items() if k not in held}
     print("Held back from the site:", ", ".join(held) or "none")
     html = open(PAGE, encoding="utf-8").read()

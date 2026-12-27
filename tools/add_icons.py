@@ -17,7 +17,8 @@ from sitefiles import DATA as PAGE, SHEET, stamp
 
 def sprite_of(g, eid):
     """the (rsi, state) pairs that make up an item's sprite, bottom layer first"""
-    c = g["ent_comps"](eid).get("Sprite", {})
+    comps = g["ent_comps"](eid)
+    c = comps.get("Icon" if eid.startswith("Mob") and "Icon" in comps else "Sprite", {})
     rsi, state = c.get("sprite"), c.get("state")
     if state: return [(rsi, state)] if rsi else []
     return [(L.get("sprite", rsi), L["state"]) for L in c.get("layers") or []
@@ -30,7 +31,7 @@ def main():
     m = re.search(r"const IC=(\{[^}]*\})", html)
     IC = json.loads(m.group(1))
     sd = site_data(html)
-    want = []
+    want, results = [], {r["result"] for r in sd["R"][2]}
     for r in sd["R"][2]:
         for e in [r["result"]] + [x[2] for x in r["solids"]]:
             if "e:" + e not in IC and e not in want: want.append(e)
@@ -43,7 +44,7 @@ def main():
                 if (x, y) not in used: yield x, y
     added, missing = 0, []
     for e in want:
-        if e.startswith("Mob"): continue   # live animals: their sprites are layered bodies, not item icons
+        if e.startswith("Mob") and e not in results: continue   # live animals: their sprites are layered bodies, not item icons
         frame = None
         for rsi, state in sprite_of(g, e):
             png = os.path.join(root, "Resources/Textures", rsi, state + ".png")

@@ -44,7 +44,7 @@ label.ck{display:flex;gap:5px;align-items:center;font-size:14px;cursor:pointer}
 .bd ul,.bd ol{margin:0;padding-left:18px}.bd p{margin:0}.bd>*+*{margin-top:4px}
 .side{text-align:right;color:var(--mut);font-size:13px;display:flex;flex-direction:column;justify-content:center;flex:none;font-variant-numeric:tabular-nums}
 .ing.k{border-bottom:1px dashed var(--mut);cursor:help}
-.ic{display:inline-block;flex:none;width:var(--s,20px);height:var(--s,20px);vertical-align:middle;margin-right:4px;background:url(sprite.png?v=00146892cc) calc(var(--x)*var(--s,20px)*-1) calc(var(--y)*var(--s,20px)*-1)/calc(var(--s,20px)*32) auto no-repeat}
+.ic{display:inline-block;flex:none;width:var(--s,20px);height:var(--s,20px);vertical-align:middle;margin-right:4px;background:url(sprite.png?v=8815acf2d5) calc(var(--x)*var(--s,20px)*-1) calc(var(--y)*var(--s,20px)*-1)/calc(var(--s,20px)*32) auto no-repeat}
 .ic.no{background:none}.fc h4 .ic{--s:26px}
 .rd{display:inline-block;flex:none;width:11px;height:14px;margin:0 8px 0 4px;vertical-align:middle;border-radius:2px 2px 6px 6px;background:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 35%,transparent)}
 .bd ul:not(.chk){list-style:none;padding-left:0}.bd ul.su{border-left:2px solid var(--line);padding-left:8px}.bd ul.su li.mk{color:var(--mut);font-size:13px;padding:0 0 4px 24px}.bd ul:not(.chk)>li{display:flex;align-items:center;gap:2px}.cgrid>span{display:flex;align-items:center}
@@ -123,7 +123,7 @@ table.ct{border-collapse:collapse;width:100%;font-size:14px;margin:4px 0}.ct td,
 <div id="toast" hidden role="status"></div>
 <div id="flow" hidden role="dialog" aria-modal="true" aria-labelledby="ft"><div class="fbar"><button id="fbk" type="button">← Back</button><h2 id="ft"></h2><a id="frep" target="_blank" rel="noopener">Report a mistake</a><button id="fe" type="button">Expand all</button></div><div class="fscroll" id="fs"><div id="fcanvas"></div></div></div>
 <div id="pop" hidden role="dialog" aria-label="How to get this ingredient"></div>
-<script>/* written by script so the preload scanner does not fetch it relative to a deep path before <base> applies */document.write('<script src="data.js?v=0e33b49e2e"><\/script>')</script>
+<script>/* written by script so the preload scanner does not fetch it relative to a deep path before <base> applies */document.write('<script src="data.js?v=c4213c150b"><\/script>')</script>
 <script>
 // on the live site, tabs and items get real paths (/drinks/white-russian) so visits to them show up in
 // Cloudflare's analytics; elsewhere (file previews, the artifact copy) they stay as #drinks/white-russian
@@ -196,7 +196,7 @@ return sp.length<=6?sp.join(", "):sp.slice(0,6).join(", ")+` <details><summary>a
 let POPW=[];
 // one recipe card; ctx is "grid" (star + steps), "flow" (expand button) or "pop" (steps button)
 function card(way,title,c={}){const[t,o]=way;let body,side="";const li=inputs(way).map(x=>`<li>${ico(x[0])}<span>${E(amt(x))} ${ingName(x)}</span></li>`).join("");
-if(t=="recipe"){body=`<ul>${li}</ul>`+(o.device=="DeepFryer"?`<p class="m">Drop it in a deep fryer filled with corn oil.</p>`:"");side=`<span>${E(o.device=="Mixing"?"Mix":DEV[o.device]||o.device)}</span>${o.time?`<span>${o.time} sec</span>`:""}${o.temp?`<span>above ${fmtT(o.temp)}</span>`:""}`}
+if(t=="recipe"){body=`<ul>${li}</ul>`+(o.device=="DeepFryer"?`<p class="m">Drop it in a deep fryer filled with corn oil.</p>`:"")+(o.note?`<p class="m">${E(o.note)}</p>`:"");side=`<span>${E(o.device=="Mixing"?"Mix":DEV[o.device]||o.device)}</span>${o.time?`<span>${o.time} sec</span>`:""}${o.temp?`<span>above ${fmtT(o.temp)}</span>`:""}`}
 else if(t=="rx"){const pr=o.products.find(y=>y[0]==title)||o.products[0];body=SETUP[o.id]&&(c.ctx=="grid"||c.root)?setupHtml(o):`<ul>${li}</ul>`;side=`<span>${E(o.mix||"Mix")}</span><span>makes ${SETUP[o.id]&&(c.ctx=="grid"||c.root)?curSetup(o.id).T:pr[1]}u</span>${o.temp?`<span>above ${fmtT(o.temp)}</span>`:""}`}
 else if(t=="cut"){const n=(o.outputs.find(y=>y[0]==title)||o.outputs[0])[1],also=o.outputs.filter(y=>y[0]!=title);
 body=`<ol><li>Take ${ing(["e:"+o.inputId,o.input])}</li><li>${o.method=="Heat"?"Heat it to "+fmtT(o.temp):o.method=="Roll"?"Roll it with a rolling pin":"Cut it with a kitchen knife"}</li></ol>${also.length?`<p class="m">Also makes ${also.map(y=>y[1]+" "+E(y[0])).join(", ")}</p>`:""}`;side=n>1?`<span>makes ${n}</span>`:""}

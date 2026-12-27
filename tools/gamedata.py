@@ -7,12 +7,22 @@ which patch fields onto a prototype defined elsewhere.
 import os, re, glob, yaml
 
 class L(yaml.SafeLoader): pass
+def _merge_comps(base, patch):
+    """Patch an entity's component list: match by type, add the ones it lacks."""
+    for c in patch:
+        t = c.get("type") if isinstance(c, dict) else None
+        if isinstance(t, dict): t = t.get("__partial__")
+        old = next((b for b in base if isinstance(b, dict) and b.get("type") == t), None)
+        if old is not None: _merge(old, {k: v for k, v in c.items() if k != "type"})
+        elif isinstance(t, str): base.append({**c, "type": t})
+
 REMOVE = object()   # !Remove in a partial deletes that key from the base prototype
 
 def _merge(base, patch):
     """Apply a partial: mappings merge key by key, !Remove deletes a key, anything else replaces."""
     for k, v in patch.items():
         if v is REMOVE: base.pop(k, None)
+        elif k == "components" and isinstance(v, list) and isinstance(base.get(k), list): _merge_comps(base[k], v)
         elif isinstance(v, dict) and isinstance(base.get(k), dict): _merge(base[k], v)
         else: base[k] = v
 def _tag(loader, suffix, node):
@@ -81,13 +91,13 @@ def load(root):
         d = loc.get(f"ent-{eid}.desc") or ent_field(eid, "description") or ""
         return loc.get(d, d) if re.match(r"^[\w-]+$", str(d)) and "-" in str(d) else d
     def ent_comps(eid, seen=None):
-        """components with parent inheritance applied: parents first, child fields win"""
+        """components with parent inheritance applied: child fields win, then the first parent listed"""
         seen = seen or set()
         e = ents.get(eid)
         if not e or eid in seen: return {}
         out = {}
         ps = e.get("parent")
-        for p in ([ps] if isinstance(ps, str) else ps or []):
+        for p in reversed([ps] if isinstance(ps, str) else ps or []):
             for t, c in ent_comps(p, seen | {eid}).items():
                 out.setdefault(t, {}).update(c)
         for c in e.get("components") or []:
