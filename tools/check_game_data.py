@@ -23,6 +23,7 @@ ITEM_NAMES = {"AnomalyCoreFlesh": "active flesh anomaly core", "AnomalyCoreFlesh
 NOTES = {"RecipeBaguetteSword": "Only a Donk Co. microwave (Syndicate contraband) can cook this. Set the timer to 15 sec; it runs in half that.",
          "RecipeThrowingCroissant": "Only a Donk Co. microwave (Syndicate contraband) can cook this. Set the timer to 5 sec; it runs in half that.",
          "RecipeDollEmptyInert": "Fills all 10 oven slots: put the blood in one bluespace beaker.",
+         "RecipeHoneyDrop": "Vespuli can also produce honeydrops with their Honey Gather action. Grind one for 5u honey.",
          "RecipeDollEmptyActive": "Makes an empty doll body."}
 NOTES["RecipeDollEmptyInert"] = NOTES["RecipeDollEmptyActive"] + " " + NOTES["RecipeDollEmptyInert"]
 
@@ -70,7 +71,8 @@ def game_reaction(x, g, old):
                "temp": x.get("minTemp") or None})
     rx["name"] = rx["products"][0][0] if rx["products"] else x["id"]
     mix = x.get("requiredMixerCategories") or []
-    rx["mix"] = "Shake in a shaker" if "Shake" in mix else "Stir with a spoon" if "Stir" in mix else rx.get("mix", "")
+    rx["mix"] = "Shake in a shaker" if "Shake" in mix else "Stir with a spoon" if "Stir" in mix else next((m for m in ("Electrolysis", "Centrifuge") if m in mix), rx.get("mix", ""))
+    if rx["mix"] in ("Electrolysis", "Centrifuge"): rx["drink"] = False   # breakdowns belong to the calculator
     return rx
 
 def key_r(r): return (r["result"], r.get("device"), r.get("time"), sorted(map(tuple, r["solids"])), sorted(map(tuple, r["reagents"])))
@@ -115,7 +117,7 @@ def main():
             if gid in old: continue
             if key == "RX" and "drink" not in gx.get("__file__", "").lower(): continue
             n = conv(gx, g, None)
-            if key == "RX": n["drink"] = True
+            if key == "RX": n["drink"] = n["mix"] not in ("Electrolysis", "Centrifuge")
             out.append(n); report.append(f"NEW {label}: {n['name']} ({gid}) - needs an icon check")
         new_lists[key] = out
     commit = subprocess.run(["git", "-C", root, "log", "-1", "--format=%h %cs"], capture_output=True, text=True).stdout.strip()

@@ -773,6 +773,14 @@ The smallest 8 reactor builds only need 4x5 tiles:
 "Due to the nature of this, you can also have the middle piping ┼ effectively by a walkable path to reach all synths and reactors"
 "However, station layouts often do not have room for this. Some layout options include:"
 
+Phenyl-
+deso 4
+space mirage 2
+cogni 2
+sodium hydroxide 1
+phenol 1
+kelotane 1
+
 ## Sheet name: Botany
 "A botanist serves more than just Chef, they also need to make plants for orders, and medical reagents for medical, and biomass for science and medical."
 "This guide unveils deeper game mechanics that are typically intended to be discovered through roleplay, you have been warned!"

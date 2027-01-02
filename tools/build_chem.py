@@ -137,6 +137,10 @@ def blocks(rows, side_col=None, always=False, split_on=()):
         if len(filled) == 1 and cells[0]:
             end()
             t = cells[0]
+            if out and re.match(r"^[A-Za-z ]+ \d+$", t) and out[-1].get("mix"):   # a loose mix list, one chem per row
+                out[-1]["p"] += (", " if out[-1]["p"][-1].isdigit() else " ") + t; continue
+            if re.match(r"^[A-Za-z]+-$", t):
+                out.append({"p": t[:-1] + ":", "mono": False, "h": False, "mix": 1}); continue
             out.append({"p": t, "mono": bool(re.search(r"[├┼┤┴]", t)), "h": t.isupper() and len(t) < 40 and bool(re.search("[A-Z]", t))})
             continue
         if table is not None and cells[0] in split_on: end()
@@ -201,5 +205,4 @@ def main():
     return chem
 
 if __name__ == "__main__":
-    c = main()
-    json.dump(c, open("/tmp/claude-0/-home-claude/3d09f2ba-9756-5d4b-af6e-a1893d260942/scratchpad/chem.json", "w"), ensure_ascii=False, indent=1)
+    main()

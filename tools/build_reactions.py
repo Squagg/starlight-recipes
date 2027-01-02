@@ -45,7 +45,8 @@ def main():
     rx = []
     for rid, x in sorted(g["reactions"].items()):
         f = x.get("__file__", "").lower()
-        if "/drinks" in f or "/food" in f: continue
+        breakdown = {"Electrolysis", "Centrifuge"} & set(x.get("requiredMixerCategories") or [])
+        if "/food" in f or ("/drinks" in f and not breakdown): continue
         reac = x.get("reactants") or {}
         prods = x.get("products") or {}
         if not prods: continue
@@ -61,7 +62,7 @@ def main():
     names = {k: g["reagent_name"](k) for k in sorted(used)}
     colors = {k: reags[k]["color"] for k in sorted(used) if k in reags and isinstance(reags[k].get("color"), str)}
     src = dispenser(g)
-    src.update({"Water": "any sink or water tank", "WeldingFuel": "welding fuel tank", "Plasma": "plasma vial (ChemVend, chemistry locker) or ground plasma sheets", "Blood": "draw it with a syringe"})
+    src.update({"Water": "any sink or water tank", "WeldingFuel": "welding fuel tank", "Plasma": "plasma vial (ChemVend, chemistry locker) or ground plasma sheets", "Blood": "draw it with a syringe", "Honey": "grind honeydrops (made by Vespuli) or honeycomb"})
     for pr in g["protos"].get("gas", {}).values():
         r = pr.get("reagent")
         if isinstance(r, str) and r not in src:
